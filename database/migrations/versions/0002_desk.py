@@ -101,7 +101,7 @@ def upgrade():
     )
     policy(
         "memberships",
-        f"user_id={uid} OR ({tenant} AND ({admin} OR {staff}))",
+        f"user_id={uid} OR ({tenant} AND ({admin} OR {staff} OR ({role}='employee' AND role='technician' AND active)))",
         f"{tenant} AND ({admin} OR ({platform} AND user_id={uid}) OR (user_id={uid} AND desk.ctx('joining')='yes'))",
     )
     policy(

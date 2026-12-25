@@ -1,14 +1,14 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Annotated, Any
 from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
-from typing import Any
 
 
 @lru_cache
@@ -24,7 +24,7 @@ class Identity:
 
 
 def identify(
-    request: Request, auth: HTTPAuthorizationCredentials = Depends(HTTPBearer())
+    request: Request, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]
 ) -> Identity:
     cfg = request.app.state.settings
     issuer = cfg.auth_issuer or (
@@ -90,7 +90,9 @@ class Desk:
         )
 
 
-async def database(request: Request, user: Identity = Depends(identify)) -> AsyncIterator[Desk]:
+async def database(
+    request: Request, user: Annotated[Identity, Depends(identify)]
+) -> AsyncIterator[Desk]:
     engine = request.app.state.engine
     if engine is None:
         raise HTTPException(503, "Database unavailable")
@@ -105,7 +107,7 @@ async def database(request: Request, user: Identity = Depends(identify)) -> Asyn
         yield d
 
 
-async def scoped(org_id: UUID, d: Desk = Depends(database)) -> Desk:
+async def scoped(org_id: UUID, d: Annotated[Desk, Depends(database)]) -> Desk:
     d.org = org_id
     row = await d.one("""SELECT role FROM desk.memberships m JOIN desk.organisations o ON o.id=m.org_id
         WHERE m.user_id=:uid AND m.org_id=:org AND m.active AND o.active""")

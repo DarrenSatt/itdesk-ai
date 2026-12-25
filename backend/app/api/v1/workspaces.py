@@ -1,8 +1,11 @@
+import hashlib
+import secrets
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
-import secrets, hashlib
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
+
 from app.core.access import Desk, database, scoped
 
 router = APIRouter(prefix="/api/v1")

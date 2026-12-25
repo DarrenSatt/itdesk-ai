@@ -6,8 +6,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.v1 import tickets, workspaces
 from app.api.v1.router import router
-from app.api.v1 import workspaces,tickets
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.connection import make_engine
