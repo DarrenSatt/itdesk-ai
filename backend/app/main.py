@@ -32,8 +32,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=config.frontend_origins,
         allow_credentials=False,
-        allow_methods=["GET"],
-        allow_headers=["Accept", "Content-Type"],
+        allow_methods=["GET","POST","PATCH"],
+        allow_headers=["Accept", "Content-Type","Authorization","If-Match","Idempotency-Key"],
     )
 
     @application.exception_handler(Exception)

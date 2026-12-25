@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     database_url: str | None = None
     supabase_url: str | None = None
     auth_issuer: str | None = None
+    platform_user_id: str | None = None
     auth_audience: str = "authenticated"
 
     @field_validator("frontend_origins")
