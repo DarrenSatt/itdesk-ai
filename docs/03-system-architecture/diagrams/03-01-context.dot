@@ -1,0 +1,13 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.13, nodesep=0.24, ranksep=0.36, splines=polyline, fontname="DejaVu Sans"];
+ node [shape=box, style="rounded,filled", fillcolor="#eaf1f7", color="#54728c", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.09"];
+ edge [color="#536878", fontname="DejaVu Sans", fontsize=11, arrowsize=0.65];
+
+users [label="Employee\nOwn tickets"]; tech [label="Technician / manager\nSupport, review, inspect"]; admin [label="Organisation / platform admin\nScoped settings / provisioning"];
+system [label="ITDesk AI\nTicketing, RAG, agent, review,\nactivity and Phase 5 office",fillcolor="#cbdfee"];
+identity [label="Identity / storage\nSupabase"]; provider [label="LLM / embedding provider\nSynthetic permitted input only"]; infra [label="Synthetic diagnostic fixtures\nNo live infrastructure"];
+{rank=same; users;tech;admin}
+users -> system [label="HTTPS"]; tech -> system; admin -> system;
+system -> identity [label="Auth / files"]; system -> provider [label="Bounded API"]; system -> infra [label="Read only"];
+
+}

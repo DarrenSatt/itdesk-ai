@@ -1,0 +1,9 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.13, nodesep=0.24, ranksep=0.36, splines=polyline, fontname="DejaVu Sans"];
+ node [shape=box, style="rounded,filled", fillcolor="#eaf1f7", color="#54728c", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.09"];
+ edge [color="#536878", fontname="DejaVu Sans", fontsize=11, arrowsize=0.65];
+
+start [label="Start / claim"]; gate [label="Policy, budget, risk"]; evidence [label="Retrieve permitted evidence"]; choose [label="Model selects typed action"]; call [label="Validate + synthetic read"]; obs [label="Record observation"]; draft [label="Validate cited recommendation"]; review [label="Human review / expiry"]; done [label="Terminal event\nCompleted / escalated / failed / cancelled"];
+start -> gate; gate -> evidence [label="eligible"]; gate -> review [label="high risk"]; evidence -> choose; choose -> call [label="tool"]; call -> obs -> choose [label="bounded"]; choose -> draft [label="answer"]; choose -> review [label="uncertain"]; draft -> done; review -> gate [label="resume revalidate"]; review -> done [label="handoff / expire"]; gate -> done [label="stop / limit"];
+
+}

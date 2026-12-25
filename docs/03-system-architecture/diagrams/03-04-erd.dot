@@ -1,0 +1,10 @@
+digraph G {
+ graph [rankdir=LR, bgcolor="white", pad=0.13, nodesep=0.24, ranksep=0.36, splines=polyline, fontname="DejaVu Sans"];
+ node [shape=box, style="rounded,filled", fillcolor="#eaf1f7", color="#54728c", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.09"];
+ edge [color="#536878", fontname="DejaVu Sans", fontsize=11, arrowsize=0.65];
+
+node [shape=box,style="rounded,filled",fontsize=13,margin="0.10,0.06"];
+org [label="organisations\nPK id"]; profile [label="profiles\nPK user_id"]; mem [label="memberships\nPK org_id, user_id"]; ticket [label="tickets\nPK org_id, id"]; msg [label="ticket_messages"]; doc [label="knowledge_documents"]; ver [label="document_versions"]; chunk [label="document_chunks\nvector + metadata"]; run [label="agent_runs"]; ev [label="agent_events"]; tool [label="tool_executions"]; rev [label="human_reviews"]; audit [label="audit_events"]; use [label="usage_records"]; job [label="jobs"]; notice [label="notifications"];
+org -> mem [label="1:N"]; profile -> mem [label="1:N"]; org -> ticket [label="1:N"]; org -> doc [label="1:N"]; ticket -> msg [label="1:N"]; ticket -> run [label="1:N"]; doc -> ver [label="1:N"]; ver -> chunk [label="1:N"]; run -> ev [label="1:N"]; run -> tool [label="1:N"]; run -> rev [label="1:N"]; run -> use [label="0:N"]; org -> audit [label="1:N"]; org -> job [label="1:N"]; org -> notice [label="1:N"];
+
+}

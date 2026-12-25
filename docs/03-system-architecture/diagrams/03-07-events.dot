@@ -1,0 +1,9 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.13, nodesep=0.24, ranksep=0.36, splines=polyline, fontname="DejaVu Sans"];
+ node [shape=box, style="rounded,filled", fillcolor="#eaf1f7", color="#54728c", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.09"];
+ edge [color="#536878", fontname="DejaVu Sans", fontsize=11, arrowsize=0.65];
+
+write [label="Workflow / ticket transaction"]; log [label="Run state + durable events\nOrg cursor / run sequence"]; stream [label="Authorised SSE / replay"]; projection [label="Client reconciled projection"]; list [label="Accessible activity / controls"]; office [label="Phase 5 R3F office\nEvent-to-clip mapper"]; actions [label="Explicit review / stop REST"];
+write -> log -> stream -> projection; projection -> list; projection -> office; list -> actions; office -> actions; actions -> write [style=dashed,label="policy checked"];
+
+}

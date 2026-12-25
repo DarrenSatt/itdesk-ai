@@ -1,0 +1,9 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.13, nodesep=0.24, ranksep=0.36, splines=polyline, fontname="DejaVu Sans"];
+ node [shape=box, style="rounded,filled", fillcolor="#eaf1f7", color="#54728c", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.09"];
+ edge [color="#536878", fontname="DejaVu Sans", fontsize=11, arrowsize=0.65];
+
+upload [label="Validate and quarantine\nExtract text + locators"]; embed [label="Chunk, embed and\natomically publish version"]; query [label="Scoped ticket query\nACL and version filter"]; retrieve [label="Rank + select context\nSource identifiers"]; generate [label="Model draft\nCitation and policy validation"]; answer [label="Grounded answer\nor abstain / escalate"];
+{rank=same;upload;query} {rank=same;embed;retrieve}
+upload -> embed; query -> retrieve; embed -> retrieve [label="Ready chunks"]; retrieve -> generate -> answer;
+}

@@ -1,0 +1,9 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.13, nodesep=0.24, ranksep=0.36, splines=polyline, fontname="DejaVu Sans"];
+ node [shape=box, style="rounded,filled", fillcolor="#eaf1f7", color="#54728c", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.09"];
+ edge [color="#536878", fontname="DejaVu Sans", fontsize=11, arrowsize=0.65];
+
+start [label="Claim + risk / limits check"]; r [label="Retrieve and validate context"]; m [label="Typed model action"]; p [label="Policy + reservation"]; t [label="Read-only tool / typed error"]; o [label="Commit observation + event"]; v [label="Citations / safety check"]; wait [label="Persist review + release lease"]; resume [label="Review decision / revalidate"]; end [label="Commit terminal outcome\nHuman ticket resolution separate"];
+start -> r [label="eligible"]; start -> wait [label="risky"]; r -> m; m -> p [label="tool"]; p -> t [label="allow"]; p -> wait [label="deny / risk"]; t -> o -> m [label="bounded"]; m -> v [label="recommend"]; m -> wait [label="abstain"]; v -> end [label="pass"]; v -> wait [label="unsupported"]; wait -> resume; resume -> start [label="valid resume"]; resume -> end [label="handoff / expiry"]; start -> end [label="stop / limit"];
+
+}

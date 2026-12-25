@@ -1,0 +1,11 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=0.13, nodesep=0.24, ranksep=0.36, splines=polyline, fontname="DejaVu Sans"];
+ node [shape=box, style="rounded,filled", fillcolor="#eaf1f7", color="#54728c", fontname="DejaVu Sans", fontsize=13, margin="0.14,0.09"];
+ edge [color="#536878", fontname="DejaVu Sans", fontsize=11, arrowsize=0.65];
+
+routes [label="HTTP routers / auth middleware"]; policy [label="Identity, membership,\nresource policy"]; tickets [label="Tickets / reviews"]; kb [label="Knowledge / ingestion"]; agent [label="Run controller"]; ops [label="Events / audit / usage"]; tools [label="Tool registry / synthetic reads"]; rag [label="Retrieval / citations"]; adapters [label="Repositories + provider adapters"]; db [label="DB / object store / model"];
+routes -> policy; policy -> tickets; policy -> kb; policy -> agent; policy -> ops;
+agent -> tools; agent -> rag; agent -> tickets [label="review"]; agent -> ops;
+kb -> rag; tickets -> adapters; kb -> adapters; rag -> adapters; tools -> adapters; ops -> adapters; adapters -> db;
+
+}
