@@ -361,3 +361,7 @@ textarea {
     white-space: nowrap;
   }
 }
+.table {
+  display: block;
+  max-width: 100%;
+}

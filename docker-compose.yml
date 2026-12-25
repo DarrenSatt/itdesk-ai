@@ -19,6 +19,8 @@ services:
   backend:
     build: ./backend
     environment:
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      PLATFORM_USER_ID: ${PLATFORM_USER_ID:-}
       DATABASE_URL: postgresql+psycopg://itdesk_app:${ITDESK_APP_PASSWORD}@db:5432/itdesk
     ports:
       - "127.0.0.1:8000:8000"
@@ -32,6 +34,9 @@ services:
       retries: 5
   frontend:
     build: ./frontend
+    environment:
+      VITE_SUPABASE_URL: ${SUPABASE_URL:-}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:

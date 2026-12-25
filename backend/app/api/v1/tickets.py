@@ -128,7 +128,7 @@ async def edit(ticket: UUID, data: Edit, d: Org, if_match: int = Header()) -> Ro
     if data.assignee:
         await d.one(
             """SELECT user_id FROM desk.memberships m JOIN desk.profiles p ON p.id=m.user_id
-        WHERE m.org_id=:org AND m.user_id=:who AND m.role='technician' AND m.active AND p.active FOR SHARE""",
+        WHERE m.org_id=:org AND m.user_id=:who AND m.role='technician' AND m.active AND p.active""",
             who=data.assignee,
         )
         if data.assignee != row["assignee"]:
