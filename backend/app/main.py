@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import router
+from app.api.v1 import workspaces
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.db.connection import make_engine
@@ -32,8 +33,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=config.frontend_origins,
         allow_credentials=False,
-        allow_methods=["GET","POST","PATCH"],
-        allow_headers=["Accept", "Content-Type","Authorization","If-Match","Idempotency-Key"],
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Accept", "Content-Type", "Authorization", "If-Match", "Idempotency-Key"],
     )
 
     @application.exception_handler(Exception)
@@ -42,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"detail": "Internal server error"}, status_code=500)
 
     application.include_router(router)
+    application.include_router(workspaces.router)
     return application
 
 
