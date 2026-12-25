@@ -28,14 +28,16 @@ export function Tickets({ base }: Props) {
       priority: "",
       sort: "recent",
     }),
-    [page, go] = useState(1);
+    [pages, go] = useState<string[]>([]);
+  const page = pages.length + 1,
+    cursor = pages.at(-1);
   const list = useQuery({
-    queryKey: [base, "list", filters, page],
+    queryKey: [base, "list", filters, cursor],
     queryFn: () =>
-      api<{ items: TicketRow[]; more: boolean }>(
+      api<{ items: TicketRow[]; next: string | null }>(
         base +
           "/tickets?" +
-          new URLSearchParams({ ...filters, page: String(page) }),
+          new URLSearchParams({ ...filters, ...(cursor ? { cursor } : {}) }),
       ),
   });
   return (
@@ -49,7 +51,7 @@ export function Tickets({ base }: Props) {
             value={filters.q}
             onChange={(e) => {
               set({ ...filters, q: e.target.value });
-              go(1);
+              go([]);
             }}
           />
         </label>
@@ -60,7 +62,7 @@ export function Tickets({ base }: Props) {
               value={filters[k]}
               onChange={(e) => {
                 set({ ...filters, [k]: e.target.value });
-                go(1);
+                go([]);
               }}
             >
               {k !== "sort" && <option value="">All</option>}
@@ -86,12 +88,15 @@ export function Tickets({ base }: Props) {
             <button
               className="secondary"
               disabled={page === 1}
-              onClick={() => go(page - 1)}
+              onClick={() => go(pages.slice(0, -1))}
             >
               Previous
             </button>
             Page {page}
-            <button disabled={!list.data.more} onClick={() => go(page + 1)}>
+            <button
+              disabled={!list.data.next}
+              onClick={() => list.data.next && go([...pages, list.data.next])}
+            >
               Next
             </button>
           </div>

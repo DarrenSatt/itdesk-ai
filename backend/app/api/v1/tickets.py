@@ -55,21 +55,32 @@ async def listing(
     status: str = "",
     priority: str = "",
     sort: Literal["recent", "oldest", "title"] = "recent",
-    page: int = Query(1, ge=1, le=100000),
+    cursor: UUID | None = None,
 ) -> Row:
-    order = {"recent": "t.updated_at DESC", "oldest": "t.created_at", "title": "t.title"}[sort]
+    column = {"recent": "updated_at", "oldest": "created_at", "title": "title"}[sort]
+    descending = sort == "recent"
+    op = "<" if descending else ">"
+    direction = "DESC" if descending else "ASC"
+    args: Row = {}
+    after = ""
+    if cursor:
+        anchor = await d.one(
+            f"SELECT {column} FROM desk.tickets WHERE org_id=:org AND id=:id", id=cursor
+        )
+        args = {"anchor": anchor[column], "cursor": cursor}
+        after = f" AND (t.{column},t.id) {op} (:anchor,:cursor)"
     rows = await d.rows(
         projection
         + """ AND (t.title ILIKE :q OR t.description ILIKE :q OR t.number::text ILIKE :q)
-      AND (:status='' OR t.status=:status) AND (:priority='' OR t.priority=:priority) ORDER BY """
-        + order
-        + ",t.id LIMIT 21 OFFSET :skip",
+      AND (:status='' OR t.status=:status) AND (:priority='' OR t.priority=:priority) """
+        + after
+        + f" ORDER BY t.{column} {direction}, t.id {direction} LIMIT 21",
         q="%" + q + "%",
         status=status,
         priority=priority,
-        skip=(page - 1) * 20,
+        **args,
     )
-    return {"items": rows[:20], "more": len(rows) > 20}
+    return {"items": rows[:20], "next": rows[19]["id"] if len(rows) > 20 else None}
 
 
 @router.post("/tickets", status_code=201)

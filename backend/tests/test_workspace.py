@@ -131,3 +131,18 @@ def test_workflow(signed):
         step(1, "in_progress", 9)
         assert req(1, "GET", ticket)["verified_at"] is None
         assert req(3, "GET", root + "/audit")
+
+        for n in range(21):
+            req(
+                1,
+                "POST",
+                url,
+                {**data, "title": f"Page {n}"},
+                201,
+                **{"Idempotency-Key": str(uuid4())},
+            )
+        for sort in ("recent", "oldest", "title"):
+            first = req(2, "GET", url + "?q=Page&sort=" + sort)
+            second = req(2, "GET", url + "?q=Page&sort=" + sort + "&cursor=" + first["next"])
+            assert len({r["id"] for r in first["items"] + second["items"]}) == 21
+            assert second["next"] is None
