@@ -40,6 +40,7 @@ def identify(
             algorithms=["ES256", "RS256"],
             issuer=issuer,
             audience=cfg.auth_audience,
+            leeway=10,
             options={"require": ["exp", "iat", "sub", "email"]},
         )
         uid = UUID(claims["sub"])
@@ -50,7 +51,8 @@ def identify(
         ):
             raise ValueError
         return Identity(uid, claims["email"].lower(), str(uid) == cfg.platform_user_id)
-    except (jwt.PyJWTError, ValueError, TypeError, AttributeError):
+    except (jwt.PyJWTError, ValueError, TypeError, AttributeError) as exc:
+        print("AUTH ERROR:", type(exc).__name__, flush=True)
         raise HTTPException(401, "Sign in again") from None
 
 

@@ -30,4 +30,7 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
-    asyncio.run(online())
+    asyncio.run(
+    online(),
+    loop_factory=asyncio.SelectorEventLoop
+)
