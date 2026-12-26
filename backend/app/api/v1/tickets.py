@@ -7,6 +7,7 @@ from pydantic import Field
 from app.api.v1.workspaces import Input, Org, Row
 
 router = APIRouter(prefix="/api/v1/orgs/{org_id}")
+TICKET_OPERATORS = ("technician", "org_admin")
 projection = """SELECT t.*,p.name assignee_name FROM desk.tickets t
 LEFT JOIN desk.profiles p ON p.id=t.assignee WHERE t.org_id=:org """
 
@@ -131,7 +132,7 @@ async def lock(d: Org, ticket: UUID, version: int) -> Row:
 
 @router.patch("/tickets/{ticket}")
 async def edit(ticket: UUID, data: Edit, d: Org, if_match: int = Header()) -> Row:
-    d.require("technician")
+    d.require(*TICKET_OPERATORS)
     row = await lock(d, ticket, if_match)
     if row["status"] in ("resolved", "closed"):
         raise HTTPException(409, "Reopen first")
@@ -159,9 +160,9 @@ async def edit(ticket: UUID, data: Edit, d: Org, if_match: int = Header()) -> Ro
 
 @router.post("/tickets/{ticket}/messages")
 async def message(ticket: UUID, data: Message, d: Org, if_match: int = Header()) -> Row:
-    d.require("employee", "technician")
+    d.require("employee", *TICKET_OPERATORS)
     if data.internal:
-        d.require("technician")
+        d.require(*TICKET_OPERATORS)
     row = await lock(d, ticket, if_match)
     if row["status"] in ("resolved", "closed"):
         raise HTTPException(409, "Reopen first")
@@ -190,7 +191,7 @@ edges = {
 
 @router.post("/tickets/{ticket}/transition")
 async def transition(ticket: UUID, data: Transition, d: Org, if_match: int = Header()) -> Row:
-    d.require("employee", "technician")
+    d.require("employee", *TICKET_OPERATORS)
     row = await lock(d, ticket, if_match)
     old, new = row["status"], data.target
     if d.role == "employee" and row["requester"] != d.user.uid:

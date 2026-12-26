@@ -2,7 +2,7 @@
 
 Agentic IT Support Platform with a Virtual AI Agent Workspace • Pai Khun Satt
 
-Phase 1 delivers manual support. Employees submit and confirm issues, technicians manage the queue, managers inspect it and organisation administrators manage access. The design documents describe later phases. No model provider is needed.
+Phase 1 delivers manual support. Employees submit, reply to, confirm and reopen their own tickets. Technicians and organisation administrators manage all tickets and internal notes in their organisation. Only active technicians can be assigned. Managers have read-only queue access. Organisation administrators also manage access. The design documents describe later phases. No model provider is needed.
 
 ## Windows quick start
 

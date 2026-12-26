@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import jwt
+import psycopg
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
@@ -101,9 +102,28 @@ def test_workflow(signed):
         assert req(1, "POST", url, data, 201, **key) == result
         assert len(req(2, "GET", url + "?q=VPN&priority=high")["items"]) == 1
         ticket = url + "/" + result["id"]
-        for i in [3, 4, 6]:
+        for i in [4, 6]:
             req(i, "GET", ticket, status=404)
-        assert req(5, "GET", ticket)["status"] == "open"
+
+        def check_queue(i, visible):
+            summary = req(i, "GET", root + "/dashboard")
+            assert summary["status"] == ({"open": 2} if visible else {})
+            assert summary["priority"] == ({"normal": 1, "high": 1} if visible else {})
+            expected = {fixture_id("ticketnorth"), result["id"]} if visible else set()
+            assert {t["id"] for t in summary["recent"]} == expected
+            assert {t["id"] for t in req(i, "GET", url)["items"]} == expected
+            req(i, "GET", ticket, status=200 if visible else 404)
+
+        for i in (1, 2, 3, 5, 6):
+            check_queue(i, i != 6)
+            req(i, "GET", "/orgs/" + fixture_id("south") + "/dashboard", status=404)
+            req(i, "GET", url + "/" + fixture_id("ticketsouth"), status=404)
+
+        # Same identity, next transaction. No sign-out or token refresh needed.
+        member = root + "/members/" + fixture_id("user6")
+        for role in ("technician", "org_admin", "employee"):
+            req(3, "PATCH", member, {"role": role, "active": True})
+            check_queue(6, role != "employee")
 
         def update(i, path, body, v, status=200):
             req(i, "POST" if path else "PATCH", ticket + path, body, status, **{"If-Match": str(v)})
@@ -111,21 +131,37 @@ def test_workflow(signed):
         edit = {"priority": "high", "category": "Network", "assignee": fixture_id("user2")}
         update(1, "", edit, 1, 403)
         update(2, "", {**edit, "assignee": fixture_id("user4")}, 1, 404)
-        update(2, "", edit, 1)
+        update(5, "", edit, 1, 403)
+        update(6, "/messages", {"body": "Not mine"}, 1, 404)
+        update(1, "/messages", {"body": "Hidden", "internal": True}, 1, 403)
+        update(3, "", {**edit, "assignee": fixture_id("user3")}, 1, 404)
+        req(
+            3,
+            "PATCH",
+            "/orgs/" + fixture_id("south") + "/tickets/" + fixture_id("ticketsouth"),
+            edit,
+            404,
+            **{"If-Match": "1"},
+        )
+        update(3, "", edit, 1)
         update(2, "", edit, 1, 409)
         update(2, "/messages", {"body": "Please reconnect"}, 2)
-        update(2, "/messages", {"body": "Private", "internal": True}, 3)
+        update(3, "/messages", {"body": "Private", "internal": True}, 3)
         assert len(req(1, "GET", ticket)["messages"]) == 1
+
+        for i in (2, 3, 5):
+            assert len(req(i, "GET", ticket)["messages"]) == 2
 
         def step(i, target, v, status=200):
             update(i, "/transition", {"target": target, "reason": "Test response"}, v, status)
 
         step(2, "closed", 4, 409)
-        step(2, "in_progress", 4)
-        step(2, "resolved", 5, 409)
+        step(3, "in_progress", 4)
+        step(3, "resolved", 5, 409)
         step(2, "awaiting_requester", 5)
         step(1, "verify", 6)
-        step(2, "resolved", 7)
+        step(3, "resolved", 7)
+        assert req(3, "GET", root + "/dashboard")["status"] == {"open": 1, "resolved": 1}
         assert req(2, "GET", root + "/dashboard")["status"]["resolved"] == 1
         step(2, "closed", 8)
         step(1, "in_progress", 9)
@@ -146,3 +182,34 @@ def test_workflow(signed):
             second = req(2, "GET", url + "?q=Page&sort=" + sort + "&cursor=" + first["next"])
             assert len({r["id"] for r in first["items"] + second["items"]}) == 21
             assert second["next"] is None
+
+
+@pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Needs seeded PostgreSQL")
+@pytest.mark.parametrize(
+    ("user", "role", "can_read"),
+    [
+        (1, "employee", True),
+        (6, "employee", False),
+        (2, "technician", True),
+        (3, "org_admin", True),
+        (5, "manager", True),
+    ],
+)
+def test_ticket_rls_without_api_filters(user, role, can_read):
+    url = os.environ["TEST_DATABASE_URL"].replace("postgresql+psycopg:", "postgresql:")
+    with psycopg.connect(url) as db:
+        db.execute(
+            "SELECT set_config('desk.uid', %s, true), set_config('desk.org', %s, true), set_config('desk.role', %s, true)",
+            (fixture_id(f"user{user}"), fixture_id("north"), role),
+        )
+        assert db.execute("SELECT row_security_active('desk.tickets')").fetchone() == (True,)
+        for table in ("tickets", "ticket_messages"):
+            rows = db.execute(f"SELECT DISTINCT org_id::text FROM desk.{table}").fetchall()
+            assert rows == ([(fixture_id("north"),)] if can_read else [])
+        assert (
+            db.execute(
+                "UPDATE desk.tickets SET title=title WHERE org_id=%s", (fixture_id("south"),)
+            ).rowcount
+            == 0
+        )
+        db.rollback()

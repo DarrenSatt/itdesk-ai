@@ -188,7 +188,10 @@ function Portal() {
             <Settings user={user} run={run} />
           ) : (
             <Routes>
-              <Route path="/" element={<Dashboard base={base} />} />
+              <Route
+                path="/"
+                element={<Dashboard role={org.role} base={base} />}
+              />
               <Route
                 path="/tickets"
                 element={<Tickets base={base} role={org.role} run={run} />}
@@ -264,9 +267,9 @@ export function Queue({ items }: { items: TicketRow[] }) {
     <p>No tickets to display.</p>
   );
 }
-function Dashboard({ base }: { base: string }) {
+function Dashboard({ base, role }: { base: string; role: string }) {
   const result = useQuery({
-    queryKey: [base, "summary"],
+    queryKey: [base, role, "summary"],
     queryFn: () =>
       api<{
         status: Record<string, number>;

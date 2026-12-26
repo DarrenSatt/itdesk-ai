@@ -58,3 +58,39 @@ it("renders an empty employee dashboard and hides role management", async () => 
   expect(screen.queryByText("People")).toBeNull();
   expect(screen.getByText("New ticket")).toBeTruthy();
 });
+
+it.each(["org_admin", "technician", "manager", "employee"])(
+  "renders ticket controls for %s",
+  async (role) => {
+    loggedIn = true;
+    vi.mocked(api).mockImplementation(async (path) => {
+      if (path === "/me")
+        return { name: "Test", orgs: [{ id: "org", name: "North", role }] };
+      if (path.endsWith("/members"))
+        return [
+          { id: "a", name: "Admin", role: "org_admin", active: true },
+          { id: "b", name: "Available", role: "technician", active: true },
+          { id: "c", name: "Disabled", role: "technician", active: false },
+        ];
+      return {
+        number: 1,
+        title: "Printer",
+        status: "open",
+        priority: "normal",
+        messages: [],
+        history: [],
+      };
+    });
+    mount("/tickets/1");
+    await screen.findByText("Conversation");
+    const operator = role === "org_admin" || role === "technician";
+    expect(!!screen.queryByText("Manage ticket")).toBe(operator);
+    expect(!!screen.queryByLabelText("Internal note")).toBe(operator);
+    expect(!!screen.queryByLabelText("Reply")).toBe(role !== "manager");
+    if (operator) {
+      await screen.findByText("Available");
+      expect(screen.queryByText("Disabled")).toBeNull();
+      expect(screen.queryByText("Admin")).toBeNull();
+    }
+  },
+);

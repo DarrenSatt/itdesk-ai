@@ -21,7 +21,7 @@ const options = (xs: string[]) =>
     </option>
   ));
 type Props = { base: string; role: string; run: Run };
-export function Tickets({ base }: Props) {
+export function Tickets({ base, role }: Props) {
   const [filters, set] = useState({
       q: "",
       status: "",
@@ -32,7 +32,7 @@ export function Tickets({ base }: Props) {
   const page = pages.length + 1,
     cursor = pages.at(-1);
   const list = useQuery({
-    queryKey: [base, "list", filters, cursor],
+    queryKey: [base, role, "list", filters, cursor],
     queryFn: () =>
       api<{ items: TicketRow[]; next: string | null }>(
         base +
@@ -188,22 +188,22 @@ const moves: Record<string, string[]> = {
 export function Conversation({ base, role, run }: Props) {
   const path = base + "/tickets/" + useParams().id;
   const result = useQuery({
-    queryKey: [base, path],
+    queryKey: [base, role, path],
     queryFn: () => api<Detail>(path),
     retry: false,
   });
-  const tech = role === "technician",
+  const canManage = role === "technician" || role === "org_admin",
     employee = role === "employee";
   const staff = useQuery({
-    queryKey: [base, "members"],
-    enabled: tech,
+    queryKey: [base, role, "members"],
+    enabled: canManage,
     queryFn: () => api<Member[]>(base + "/members"),
   });
   if (result.isPending) return <p>Loading conversation…</p>;
   if (result.isError) return <p role="alert">{result.error.message}</p>;
   const t = result.data,
     closed = ["resolved", "closed"].includes(t.status);
-  const targets = tech
+  const targets = canManage
     ? (moves[t.status] || []).filter((x) => x !== "resolved" || t.verified_at)
     : employee
       ? closed
@@ -247,7 +247,7 @@ export function Conversation({ base, role, run }: Props) {
               <p>{m.body}</p>
             </article>
           ))}
-          {(tech || employee) && !closed && (
+          {(canManage || employee) && !closed && (
             <form
               className="stack"
               onSubmit={(e) => {
@@ -263,7 +263,7 @@ export function Conversation({ base, role, run }: Props) {
                 Reply
                 <textarea required name="body" maxLength={4000} />
               </label>
-              {tech && (
+              {canManage && (
                 <label>
                   <input type="checkbox" name="internal" /> Internal note
                 </label>
@@ -274,7 +274,7 @@ export function Conversation({ base, role, run }: Props) {
         </section>
       </div>
       <div>
-        {tech && !closed && (
+        {canManage && !closed && (
           <form
             className="panel stack"
             onSubmit={(e) => {
@@ -292,11 +292,13 @@ export function Conversation({ base, role, run }: Props) {
                 key={staff.data?.length}
               >
                 <option value="">Unassigned</option>
-                {staff.data?.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
+                {staff.data
+                  ?.filter((m) => m.active && m.role === "technician")
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
               </select>
             </label>
             {staff.isError && <p>Could not load technicians</p>}
